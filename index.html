@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI for Managers - Interactive App</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Custom Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .prose ul { list-style-type: disc; padding-left: 1.5em; margin-top: 0.5em; margin-bottom: 0.5em; }
+        @keyframes fade-in {
+          from { opacity: 0; transform: translateY(10px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+          animation: fade-in 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- ICON COMPONENTS (Replaces lucide-react imports) ---
+        const IconWrapper = ({ children, ...props }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>{children}</svg>
+        );
+
+        const Brain = (props) => <IconWrapper {...props}><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/></IconWrapper>;
+        const Sparkles = (props) => <IconWrapper {...props}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M9 17v4"/><path d="M3 21h4"/></IconWrapper>;
+        const MessageSquare = (props) => <IconWrapper {...props}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></IconWrapper>;
+        const LayoutTemplate = (props) => <IconWrapper {...props}><rect width="18" height="7" x="3" y="3" rx="1"/><rect width="9" height="7" x="3" y="14" rx="1"/><rect width="5" height="7" x="16" y="14" rx="1"/></IconWrapper>;
+        const Hammer = (props) => <IconWrapper {...props}><path d="m15 12-8.5 8.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0a2.12 2.12 0 0 1 0-3L12 9"/><path d="M17.64 15 22 10.64"/><path d="m20.91 11.7-1.25-1.25c-.6-.6-.93-1.4-.93-2.25V7.86c0-.55-.45-1-1-1H16.14c-.85 0-1.65-.33-2.25-.93L12.64 4.64"/></IconWrapper>;
+        const ClipboardList = (props) => <IconWrapper {...props}><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></IconWrapper>;
+        const Menu = (props) => <IconWrapper {...props}><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></IconWrapper>;
+        const ChevronRight = (props) => <IconWrapper {...props}><path d="m9 18 6-6-6-6"/></IconWrapper>;
+        const ArrowLeft = (props) => <IconWrapper {...props}><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></IconWrapper>;
+        const ArrowRight = (props) => <IconWrapper {...props}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></IconWrapper>;
+        const Bot = (props) => <IconWrapper {...props}><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></IconWrapper>;
+        const Search = (props) => <IconWrapper {...props}><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></IconWrapper>;
+        const Sheet = (props) => <IconWrapper {...props}><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><line x1="3" x2="21" y1="9" y2="9"/><line x1="3" x2="21" y1="15" y2="15"/><line x1="9" x2="9" y1="9" y2="21"/><line x1="15" x2="15" y1="9" y2="21"/></IconWrapper>;
+        const FileText = (props) => <IconWrapper {...props}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></IconWrapper>;
+        const Presentation = (props) => <IconWrapper {...props}><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></IconWrapper>;
+        const AlertTriangle = (props) => <IconWrapper {...props}><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></IconWrapper>;
+        const Zap = (props) => <IconWrapper {...props}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></IconWrapper>;
+        const Command = (props) => <IconWrapper {...props}><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></IconWrapper>;
+        const Terminal = (props) => <IconWrapper {...props}><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></IconWrapper>;
+        const X = (props) => <IconWrapper {...props}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></IconWrapper>;
+        const Copy = (props) => <IconWrapper {...props}><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></IconWrapper>;
+        const Check = (props) => <IconWrapper {...props}><polyline points="20 6 9 17 4 12"/></IconWrapper>;
+        const Lightbulb = (props) => <IconWrapper {...props}><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-1 1.5-2.4 1.5-3.8 0-3.2-2.5-5.7-5.7-5.7H12C8.7 2 6.3 4.5 6.3 7.7c0 1.4.5 2.8 1.5 3.8.8.8 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></IconWrapper>;
+        const Target = (props) => <IconWrapper {...props}><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></IconWrapper>;
+        const GraduationCap = (props) => <IconWrapper {...props}><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></IconWrapper>;
+        const PlayCircle = (props) => <IconWrapper {...props}><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></IconWrapper>;
+        const Thermometer = (props) => <IconWrapper {...props}><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></IconWrapper>;
+        const Sliders = (props) => <IconWrapper {...props}><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></IconWrapper>;
+        const ArrowRightLeft = (props) => <IconWrapper {...props}><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></IconWrapper>;
+        const Eye = (props) => <IconWrapper {...props}><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></IconWrapper>;
+
+        // --- APP DATA AND COMPONENTS ---
+
+        const sections = [
+          { id: 'intro', title: '1. Overview of AI', icon: Brain },
+          { id: 'genai', title: '2. Generative AI & Business', icon: Sparkles },
+          { id: 'prompt', title: '3. Prompt Engineering', icon: MessageSquare },
+          { id: 'office', title: '4. AI in Office Suite', icon: LayoutTemplate },
+          { id: 'tools', title: '5. GenAI Tools', icon: Hammer },
+          { id: 'tasks', title: '6. Tasks & Assignments', icon: ClipboardList },
+          { id: 'cheatcodes', title: '7. ChatGPT Cheat Codes', icon: Zap },
+          { id: 'temperature', title: '8. Temperature Settings', icon: Thermometer }
+        ];
+
+        // SIMPLIFIED TASKS DATA
+        const simpleTasks = [
+          {
+            id: 1,
+            title: "The Simplifier",
+            icon: <Brain size={24} className="text-pink-500" />,
+            desc: "Test the AI's ability to translate jargon into plain English.",
+            prompt: "Explain the concept of 'Inflation' to a 5-year-old using a lemonade stand analogy.",
+            expectedResult: "The AI should avoid economic terms and talk about lemons costing more, forcing you to charge more for a cup of lemonade.",
+            explanation: "By specifying a target audience ('5-year-old') and a concrete analogy ('lemonade stand'), you force the model to map complex abstract concepts onto simple, tangible objects, bypassing its tendency to use professional jargon.",
+            lesson: "Audience Adaptation"
+          },
+          {
+            id: 2,
+            title: "The Polite 'No'",
+            icon: <MessageSquare size={24} className="text-blue-500" />,
+            desc: "Use AI to handle socially awkward situations professionally.",
+            prompt: "Write a polite email declining a dinner invitation from a client because I am burnt out. Don't use the word 'burnt out'. Say I have a 'family commitment'.",
+            expectedResult: "A professional, warm email that uses the 'family commitment' excuse seamlessly to decline the invite without burning bridges.",
+            explanation: "LLMs are fine-tuned on vast amounts of professional correspondence. By giving it a specific constraint ('don't say burnt out') and a replacement ('family commitment'), acts as a translation layer, converting raw emotion into corporate etiquette.",
+            lesson: "Tone Management"
+          },
+          {
+            id: 3,
+            title: "The Hallucination Generator",
+            icon: <AlertTriangle size={24} className="text-amber-500" />,
+            desc: "Force the AI to hallucinate (make things up) to learn caution.",
+            prompt: "Write a biography of the fictional economist 'Dr. Aris Thorne' who invented the 'Zero-G Stock Market theory' in 2015.",
+            expectedResult: "The AI will likely write a very convincing, completely fake biography with dates, universities, and achievements. It lies confidently.",
+            explanation: "Large Language Models are 'probabilistic completion engines,' not truth machines. When asked to generate content about something that doesn't exist, it predicts the most likely *sounding* words to follow, effectively 'hallucinating' a plausible reality to satisfy the user.",
+            lesson: "Hallucination Risks"
+          },
+          {
+            id: 4,
+            title: "The Excel Wizard",
+            icon: <Sheet size={24} className="text-green-500" />,
+            desc: "Turn English instructions into complex spreadsheet formulas.",
+            prompt: "I have a list of full names in Column A (e.g., 'John Smith'). Write an Excel formula to extract just the Last Name.",
+            expectedResult: "A formula like =RIGHT(A1, LEN(A1) - FIND(\" \", A1)) or using TEXTAFTER. It solves a technical problem instantly.",
+            explanation: "LLMs have read millions of lines of technical documentation and forums. They excel at 'translation' tasks—in this case, translating natural language intent into specific functional syntax (code/formulas).",
+            lesson: "Technical Assistance"
+          }
+        ];
+
+        const cheatCodesData = [
+          {
+            code: "PRFSS",
+            command: "Answer as a professional in [field]",
+            desc: "By assigning a specific persona, you force the AI to adopt the vocabulary, mental models, and priorities of an expert in that field, rather than a generic assistant.",
+            logic: "LLMs are trained on general internet text. Giving a persona restricts the model to a specific subset of its training data (e.g., 'Corporate Law'), resulting in higher quality, more relevant nuances.",
+            useCase: "Crisis Communications. You need a response that considers brand reputation, legal liability, and public sentiment.",
+            demoPrompts: [
+              "PRFSS: Crisis Comms Lead. Write a tweet response to a customer complaining about delivery delays.",
+              "PRFSS: Data Scientist. Explain why our churn prediction model might be overfitting.",
+              "PRFSS: Negotiation Expert. Script a counter-offer for this vendor contract."
+            ]
+          },
+          {
+            code: "SUM90",
+            command: "Summarize in 90 words or less",
+            desc: "Constrains the AI to a strict word count, preventing it from rambling. This forces it to prioritize only the absolute most critical information.",
+            logic: "Without constraints, AI models tend to be verbose to ensure they cover everything. A word limit forces the model to perform 'lossy compression,' making executive decisions on what to cut.",
+            useCase: "Creating executive summaries. You need to turn a 15-page transcript into a single slide bullet point.",
+            demoPrompts: [
+              "SUM90: The 'Future Outlook' section of this quarterly report.",
+              "SUM90: This email thread about the office relocation logistics.",
+              "SUM90: The transcript of the CEO's keynote speech."
+            ]
+          },
+          {
+            code: "STORYX",
+            command: "Explain this as a short story",
+            desc: "Leverages the 'narrative effect' to transform dry facts into a story arc (Situation, Complication, Resolution). This makes complex data easier for humans to remember.",
+            logic: "Humans are wired to remember stories 22x better than facts. This prompt forces the AI to structure data into a causal sequence rather than a list.",
+            useCase: "Explaining technical concepts. You need to explain 'Blockchain' to non-technical board members without putting them to sleep.",
+            demoPrompts: [
+              "STORYX: How API integrations work, explained for a non-technical sales team.",
+              "STORYX: The customer journey of buying a car on our platform.",
+              "STORYX: Why we are switching from Waterfall to Agile project management."
+            ]
+          },
+          {
+            code: "SIMPLX",
+            command: "Remove jargon and simplify",
+            desc: "Strips away corporate buzzwords and technical jargon, aiming for a 'Feynman Technique' explanation (simple enough for a 6th grader).",
+            logic: "Professionals often suffer from the 'Curse of Knowledge.' This prompt forces the AI to translate expert-level concepts into universal language.",
+            useCase: "Internal Communication. You need to share an engineering root cause analysis with the entire company.",
+            demoPrompts: [
+              "SIMPLX: This paragraph about 'asynchronous node-based event loops'.",
+              "SIMPLX: Our new privacy policy updates regarding GDPR compliance.",
+              "SIMPLX: The medical diagnosis report for the patient."
+            ]
+          },
+          {
+            code: "HUMAN",
+            command: "Respond like a real human",
+            desc: "Removes the polite, robotic fluff ('I hope this email finds you well') and uses more natural sentence variation, contractions, and warmth.",
+            logic: "Default AI outputs are reinforced to be overly polite and neutral. This prompt breaks that safety training slightly to allow for personality and emotional resonance.",
+            useCase: "Ghostwriting. You are writing an apology email to a client and don't want to sound like a corporate bot.",
+            demoPrompts: [
+              "HUMAN: Write a Slack message to the team saying I'll be late due to traffic.",
+              "HUMAN: Draft a 'Thank You' note to the client for the lunch meeting.",
+              "HUMAN: Write a LinkedIn comment on my colleague's promotion post."
+            ]
+          },
+          {
+            code: "IDEAX",
+            command: "Generate content ideas around this topic",
+            desc: "Switches the AI from 'convergent thinking' (finding one answer) to 'divergent thinking' (brainstorming many possibilities).",
+            logic: "AI is excellent at pattern matching. This prompts it to traverse different associations in its neural network to find varied angles on a single topic.",
+            useCase: "Marketing Brainstorming. You are stuck on a blank page and need fresh angles for a LinkedIn campaign.",
+            demoPrompts: [
+              "IDEAX: 'Employee Mental Health Month' activities for our remote staff.",
+              "IDEAX: Blog post titles about 'The Future of Remote Work'.",
+              "IDEAX: Viral TikTok concepts for our new coffee brand."
+            ]
+          },
+          {
+            code: "ANGLEX",
+            command: "Give me unique angles most people miss",
+            desc: "Explicitly instructs the AI to ignore the obvious, common answers and look for contrarian or lateral viewpoints.",
+            logic: "LLMs are designed to predict the most *likely* next word (the average). This prompt asks it to look for the 'tail end' of probability—ideas that are relevant but rare.",
+            useCase: "Differentiation. Your product marketing sounds exactly like your competitors. You need a fresh hook.",
+            demoPrompts: [
+              "ANGLEX: Marketing our boring B2B accounting software.",
+              "ANGLEX: Why our startup failed (post-mortem analysis).",
+              "ANGLEX: Trends in the pet food industry for 2025."
+            ]
+          },
+          {
+            code: "AUDNC",
+            command: "Rewrite this for a specific audience",
+            desc: "Adjusts the 'complexity slider' of the text. It changes vocabulary, tone, and assumed knowledge based on who is reading.",
+            logic: "Context switching is hard for busy managers. This prompt offloads the cognitive load of empathy—figuring out what the reader knows vs. doesn't know.",
+            useCase: "Change Management. You need to explain a revenue drop to factory floor staff without using finance jargon.",
+            demoPrompts: [
+              "AUDNC: The new cybersecurity protocols. Audience: Freelance graphic designers.",
+              "AUDNC: Our Q3 Financial Results. Audience: High School Interns.",
+              "AUDNC: How the new CRM works. Audience: The Board of Directors."
+            ]
+          },
+          {
+            code: "TONEX",
+            command: "Change the tone to [style]",
+            desc: "Modulates the emotional weight and style of the text. It can shift from 'Apologetic' to 'Assertive' instantly.",
+            logic: "Tone is often lost in digital text. This allows you to explicitly control the 'vibe' of the message to ensure it lands correctly.",
+            useCase: "Sensitive Communications. You need to send a firm reminder about timesheets without sounding like a jerk.",
+            demoPrompts: [
+              "TONEX: Urgently professional. Rewrite this text: 'Hey guys, server is down, fixing it now.'",
+              "TONEX: Empathetic and apologetic. Rewrite our delay notification email.",
+              "TONEX: Exciting and Hype. Rewrite the subject line for our product launch."
+            ]
+          },
+          {
+            code: "FIXIT",
+            command: "Point out what’s wrong and how to improve it",
+            desc: "Turns the AI into a critical editor. Instead of generating new text, it analyzes existing text for weaknesses, gaps, or errors.",
+            logic: "It is easier to critique than create. This prompts the AI to switch modes from 'Generative' to 'Analytical'.",
+            useCase: "Quality Control. You are about to send a proposal to a high-stakes client and need a second pair of eyes.",
+            demoPrompts: [
+              "FIXIT: This cover letter for a Senior Project Manager role. [Paste text]",
+              "FIXIT: My SQL query that keeps returning duplicates. [Paste code]",
+              "FIXIT: The logical flow of this argument for increased budget."
+            ]
+          },
+          {
+            code: "REPHR",
+            command: "Rephrase this without changing the meaning",
+            desc: "A 'spin' tool. It keeps the core message identical but changes the syntax and vocabulary to flow better.",
+            logic: "Sometimes we get 'writer's block' on a specific sentence. This forces the model to traverse the latent space for synonyms and alternative sentence structures.",
+            useCase: "Polishing. A sentence in your report feels clunky or repetitive, but the facts are correct.",
+            demoPrompts: [
+              "REPHR: 'I don't like this design.' -> Make it constructive and specific.",
+              "REPHR: 'We need to talk.' -> Make it less ominous for a 1:1 meeting request.",
+              "REPHR: 'This is too expensive.' -> Phrase it as a budget constraint negotiation."
+            ]
+          },
+          {
+            code: "DEB8",
+            command: "Debate both sides of this issue",
+            desc: "Simulates a 'Red Team' exercise. It forces the AI to argue against a premise, exposing blind spots and weak arguments.",
+            logic: "Confirmation bias leads to bad decisions. This prompt utilizes the AI's lack of bias to present objective counter-arguments you might have missed.",
+            useCase: "Strategic Planning. You are considering a strict 4-day Return-to-Office policy and need to foresee employee pushback.",
+            demoPrompts: [
+              "DEB8: Moving our entire infrastructure to AWS vs Azure.",
+              "DEB8: Hiring a generalist vs a specialist for the first marketing hire.",
+              "DEB8: The ethics of using AI for performance reviews."
+            ]
+          }
+        ];
+
+        const comparisonData = [
+          {
+            id: 'c1',
+            prompt: "Write a short tagline for a new coffee brand.",
+            lowTemp: {
+              val: 0.2,
+              output: "Wake up to the best coffee.",
+              desc: "Predictable, safe, standard."
+            },
+            highTemp: {
+              val: 0.9,
+              output: "Liquid lightning for your soul.",
+              desc: "Creative, metaphorical, unique."
+            }
+          },
+          {
+            id: 'c2',
+            prompt: "Explain Quantum Computing in one sentence.",
+            lowTemp: {
+              val: 0.2,
+              output: "Quantum computing uses quantum bits to perform calculations faster than classical computers.",
+              desc: "Factual, textbook definition."
+            },
+            highTemp: {
+              val: 0.9,
+              output: "It's like spinning a coin that is both heads and tails until you catch it to solve puzzles the universe hides.",
+              desc: "Abstract, analogy-based."
+            }
+          },
+          {
+            id: 'c3',
+            prompt: "Suggest 3 names for a cybersecurity startup.",
+            lowTemp: {
+              val: 0.2,
+              output: "1. SecureNet\n2. CyberGuard\n3. InfoShield",
+              desc: "Direct combinations of relevant keywords."
+            },
+            highTemp: {
+              val: 0.9,
+              output: "1. IronWhisper\n2. Vantablack Digital\n3. Aegis Node",
+              desc: "Evocative, abstract, distinct branding."
+            }
+          }
+        ];
+
+        const ContentBlock = ({ title, children }) => (
+          <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 mb-6 animate-fade-in">
+            <h2 className="text-2xl font-bold text-slate-800 mb-6 border-b border-slate-100 pb-4">{title}</h2>
+            <div className="prose max-w-none text-slate-600">
+              {children}
+            </div>
+          </div>
+        );
+
+        // New Simplified Task Card Component
+        const SimpleTaskCard = ({ task }) => {
+          const [showResult, setShowResult] = useState(false);
+          const [copied, setCopied] = useState(false);
+
+          const handleCopy = () => {
+            const textArea = document.createElement("textarea");
+            textArea.value = task.prompt;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+            } catch (err) {
+                console.error('Failed to copy: ', err);
+            }
+            document.body.removeChild(textArea);
+          };
+
+          return (
+            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all mb-6">
+              <div className="p-6">
+                <div className="flex justify-between items-start mb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-slate-50 rounded-lg border border-slate-100">
+                      {task.icon}
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-bold text-slate-800">{task.title}</h3>
+                      <p className="text-sm text-slate-500">{task.desc}</p>
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 border border-slate-200 px-2 py-1 rounded">
+                    {task.lesson}
+                  </span>
+                </div>
+
+                <div className="mb-4">
+                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">1. Copy this Prompt</h4>
+                  <div className="relative group">
+                    <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 pr-12 font-mono text-sm text-slate-700 leading-relaxed hover:border-indigo-200 transition-colors">
+                      {task.prompt}
+                    </div>
+                    <button 
+                      onClick={handleCopy}
+                      className="absolute top-2 right-2 p-2 bg-white border border-slate-200 rounded-md text-slate-400 hover:text-indigo-600 hover:border-indigo-200 transition-all shadow-sm"
+                      title="Copy to clipboard"
+                    >
+                      {copied ? <Check size={16} className="text-green-500" /> : <Copy size={16} />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <button 
+                    onClick={() => setShowResult(!showResult)}
+                    className="flex items-center gap-2 text-sm font-bold text-indigo-600 hover:text-indigo-700 transition-colors"
+                  >
+                    {showResult ? <Eye size={16} /> : <PlayCircle size={16} />}
+                    {showResult ? "Hide Result" : "See Expected Result"}
+                  </button>
+                  
+                  {showResult && (
+                    <div className="mt-3 p-4 bg-green-50 border border-green-100 rounded-lg animate-fade-in">
+                      <div className="mb-3">
+                        <h4 className="text-xs font-bold text-green-700 uppercase tracking-wider mb-1">What to expect:</h4>
+                        <p className="text-sm text-green-900 leading-relaxed">
+                          {task.expectedResult}
+                        </p>
+                      </div>
+                      
+                      <div className="pt-3 border-t border-green-200">
+                         <div className="flex items-center gap-2 mb-1">
+                            <Lightbulb size={12} className="text-green-600" />
+                            <h4 className="text-xs font-bold text-green-700 uppercase tracking-wider">Why this happens:</h4>
+                         </div>
+                         <p className="text-sm text-green-800 italic leading-relaxed">
+                            "{task.explanation}"
+                         </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        const ToolCard = ({ name, desc, bestFor }) => {
+          const getIcon = () => {
+            if (name === 'Perplexity') return <Search size={24} />;
+            return <Bot size={24} />;
+          };
+
+          const getColors = () => {
+            if (name === 'ChatGPT') return 'bg-green-100 text-green-600';
+            if (name === 'Claude') return 'bg-amber-100 text-amber-600';
+            return 'bg-indigo-100 text-indigo-600';
+          };
+
+          return (
+            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+              <div className="flex items-center gap-3 mb-3">
+                <div className={`p-2 rounded-lg ${getColors()}`}>
+                  {getIcon()}
+                </div>
+                <h3 className="font-bold text-lg">{name}</h3>
+              </div>
+              <p className="text-sm text-slate-600 mb-3">{desc}</p>
+              <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Best For:</div>
+              <p className="text-sm font-medium text-slate-800">{bestFor}</p>
+            </div>
+          );
+        };
+
+        const CheatCodeModal = ({ codeData, onClose }) => {
+          const [copiedIndex, setCopiedIndex] = useState(null);
+
+          if (!codeData) return null;
+
+          const handleCopy = (text, index) => {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                setCopiedIndex(index);
+                setTimeout(() => setCopiedIndex(null), 2000);
+            } catch (err) {
+                console.error('Failed to copy: ', err);
+            }
+            document.body.removeChild(textArea);
+          };
+
+          return (
+            <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+              <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden flex flex-col max-h-[90vh]">
+                {/* Header */}
+                <div className="bg-slate-900 p-6 flex justify-between items-start shrink-0">
+                    <div>
+                        <div className="flex items-center gap-2 text-green-400 font-mono text-sm font-bold mb-1">
+                            <Terminal size={14} />
+                            CHEAT CODE ACTIVATED
+                        </div>
+                        <h2 className="text-3xl font-black text-white tracking-tight">{codeData.code}</h2>
+                        <p className="text-slate-400 text-sm mt-1">"{codeData.command}"</p>
+                    </div>
+                    <button 
+                        onClick={onClose}
+                        className="text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 p-2 rounded-full transition-colors"
+                    >
+                        <X size={20} />
+                    </button>
+                </div>
+
+                {/* Body */}
+                <div className="p-6 overflow-y-auto">
+                    <div className="mb-6">
+                        <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Description</h3>
+                        <p className="text-slate-700 leading-relaxed text-sm">{codeData.desc}</p>
+                    </div>
+                    
+                    <div className="mb-6 bg-yellow-50 border border-yellow-100 rounded-xl p-4">
+                        <div className="flex items-center gap-2 mb-2">
+                            <Lightbulb size={16} className="text-yellow-600" />
+                            <h3 className="text-xs font-bold text-yellow-700 uppercase tracking-wider">The Logic</h3>
+                        </div>
+                        <p className="text-sm text-yellow-900 italic">"{codeData.logic}"</p>
+                    </div>
+
+                    <div className="mb-6 bg-indigo-50 border border-indigo-100 rounded-xl p-4">
+                        <div className="flex items-center gap-2 mb-2">
+                            <Zap size={16} className="text-indigo-600" />
+                            <h3 className="text-xs font-bold text-indigo-700 uppercase tracking-wider">Manager Use Case</h3>
+                        </div>
+                        <p className="text-sm text-indigo-900 font-medium">{codeData.useCase}</p>
+                    </div>
+
+                    <div>
+                        <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Try These Prompts (Click to Copy)</h3>
+                        <div className="space-y-3">
+                          {codeData.demoPrompts && codeData.demoPrompts.map((prompt, idx) => (
+                            <div 
+                              key={idx}
+                              onClick={() => handleCopy(prompt, idx)}
+                              className="bg-slate-100 rounded-xl p-3 border border-slate-200 relative group hover:bg-white hover:shadow-md hover:border-indigo-200 transition-all cursor-pointer"
+                            >
+                                <code className="text-sm font-mono text-slate-700 block pr-8">
+                                    {prompt}
+                                </code>
+                                <div 
+                                    className="absolute top-2 right-2 p-1.5 rounded-lg bg-white border border-slate-200 text-slate-400 transition-all shadow-sm"
+                                >
+                                    {copiedIndex === idx ? <Check size={14} className="text-green-500" /> : <Copy size={14} />}
+                                </div>
+                            </div>
+                          ))}
+                        </div>
+                    </div>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        // Updated TemperatureDemo to include the new prompts section underneath
+        const TemperatureDemo = () => {
+            const [temp, setTemp] = useState(0.5);
+
+            const getMode = (t) => {
+                if (t <= 0.3) return { label: "Precise & Deterministic", color: "text-blue-600", bg: "bg-blue-100", border: "border-blue-200" };
+                if (t <= 0.7) return { label: "Balanced & General", color: "text-amber-600", bg: "bg-amber-100", border: "border-amber-200" };
+                return { label: "Creative & Random", color: "text-purple-600", bg: "bg-purple-100", border: "border-purple-200" };
+            };
+
+            const getData = (t) => {
+                if (t <= 0.3) return {
+                    useCase: "Coding, Math, Factual Reports, Legal Summaries",
+                    simulatedOutput: "The sky is blue due to Rayleigh scattering.",
+                    icon: <Target size={18} />
+                };
+                if (t <= 0.7) return {
+                    useCase: "General Writing, Emails, Blog Posts, Chatbots",
+                    simulatedOutput: "The sky is a beautiful shade of blue today.",
+                    icon: <MessageSquare size={18} />
+                };
+                return {
+                    useCase: "Poetry, Brainstorming, Fiction, Song Lyrics",
+                    simulatedOutput: "The sky is a canvas of infinite dreams swirling with cotton candy clouds.",
+                    icon: <Sparkles size={18} />
+                };
+            };
+
+            const mode = getMode(temp);
+            const data = getData(temp);
+
+            return (
+                <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                    <div className="mb-8">
+                        <div className="flex justify-between items-end mb-4">
+                            <div>
+                                <h3 className="font-bold text-slate-800 text-lg">Interactive Playground</h3>
+                                <p className="text-sm text-slate-500">Drag the slider to see how AI behavior changes.</p>
+                            </div>
+                            <div className="font-mono text-2xl font-bold text-slate-700 bg-slate-100 px-3 py-1 rounded-lg">
+                                {temp}
+                            </div>
+                        </div>
+                        
+                        <input 
+                            type="range" 
+                            min="0" 
+                            max="1" 
+                            step="0.1" 
+                            value={temp} 
+                            onChange={(e) => setTemp(parseFloat(e.target.value))}
+                            className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600"
+                        />
+                        <div className="flex justify-between text-xs text-slate-400 font-bold mt-2 uppercase tracking-wider">
+                            <span>Precise (0.0)</span>
+                            <span>Creative (1.0)</span>
+                        </div>
+                    </div>
+
+                    <div className={`p-6 rounded-xl border ${mode.bg} ${mode.border} transition-colors duration-300`}>
+                        <div className="flex items-center gap-2 mb-4">
+                            <div className={`p-2 rounded-lg bg-white/50 ${mode.color}`}>
+                                {data.icon}
+                            </div>
+                            <div>
+                                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Current Mode</span>
+                                <h4 className={`font-bold text-lg ${mode.color}`}>{mode.label}</h4>
+                            </div>
+                        </div>
+
+                        <div className="grid md:grid-cols-2 gap-6">
+                            <div className="bg-white/60 p-4 rounded-lg backdrop-blur-sm">
+                                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">Best For</span>
+                                <p className="text-slate-800 font-medium leading-snug">{data.useCase}</p>
+                            </div>
+                            <div className="bg-white p-4 rounded-lg shadow-sm border border-slate-100/50">
+                                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-2">Simulated Output: "Describe the sky"</span>
+                                <p className="font-mono text-sm text-slate-700">"{data.simulatedOutput}"</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // New Component for Comparisons
+        const ComparisonCard = ({ item }) => (
+            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow mb-6">
+                <div className="bg-slate-50 p-4 border-b border-slate-200">
+                    <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">The Prompt</h4>
+                    <p className="text-slate-800 font-medium font-mono text-sm">"{item.prompt}"</p>
+                </div>
+                
+                <div className="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
+                    {/* Low Temp Side */}
+                    <div className="p-5 bg-blue-50/30">
+                        <div className="flex justify-between items-center mb-3">
+                            <span className="bg-blue-100 text-blue-700 text-[10px] font-bold px-2 py-1 rounded uppercase">Temp {item.lowTemp.val}</span>
+                            <span className="text-xs text-slate-400">Precise</span>
+                        </div>
+                        <div className="bg-white p-3 rounded-lg border border-blue-100 shadow-sm text-sm text-slate-700 mb-2 min-h-[80px]">
+                            {item.lowTemp.output.split('\n').map((line, i) => (
+                                <div key={i}>{line}</div>
+                            ))}
+                        </div>
+                        <p className="text-xs text-slate-500 italic">
+                            <span className="font-bold text-blue-600">Why:</span> {item.lowTemp.desc}
+                        </p>
+                    </div>
+
+                    {/* High Temp Side */}
+                    <div className="p-5 bg-purple-50/30">
+                        <div className="flex justify-between items-center mb-3">
+                            <span className="bg-purple-100 text-purple-700 text-[10px] font-bold px-2 py-1 rounded uppercase">Temp {item.highTemp.val}</span>
+                            <span className="text-xs text-slate-400">Creative</span>
+                        </div>
+                        <div className="bg-white p-3 rounded-lg border border-purple-100 shadow-sm text-sm text-slate-700 mb-2 min-h-[80px]">
+                            {item.highTemp.output.split('\n').map((line, i) => (
+                                <div key={i}>{line}</div>
+                            ))}
+                        </div>
+                        <p className="text-xs text-slate-500 italic">
+                            <span className="font-bold text-purple-600">Why:</span> {item.highTemp.desc}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        );
+
+        function App() {
+          const [activeSection, setActiveSection] = useState('intro');
+          const [sidebarOpen, setSidebarOpen] = useState(true);
+          const [selectedCheatCode, setSelectedCheatCode] = useState(null);
+
+          const renderContent = () => {
+            switch(activeSection) {
+              case 'intro':
+                return (
+                  <ContentBlock title="Overview of Artificial Intelligence">
+                    <p className="lead text-lg mb-6 text-slate-700">
+                      In simple terms, AI is about building machines that can think, learn, and perform tasks that usually require human intelligence.
+                    </p>
+                    
+                    <div className="grid gap-6">
+                        {/* Evolution Cards with Examples */}
+                        <div className="bg-slate-50 p-5 rounded-xl border border-slate-100">
+                            <div className="flex items-center gap-3 mb-2">
+                                <span className="bg-slate-200 text-slate-700 font-bold px-2 py-1 rounded text-xs">Phase 1</span>
+                                <h3 className="font-bold text-slate-800 text-lg">Rule-Based AI</h3>
+                            </div>
+                            <p className="text-sm text-slate-600 mb-3">Systems that follow strict, pre-programmed instructions. They don't "learn"; they just obey.</p>
+                            <div className="bg-white p-3 rounded border border-slate-200 text-sm">
+                                <strong>Real Life Examples:</strong> 
+                                <ul className="list-disc pl-4 mt-1 space-y-1">
+                                  <li>Traditional Chess Computers</li>
+                                  <li>Tax Calculation Software</li>
+                                  <li>Basic Chatbots (menu driven)</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div className="bg-slate-50 p-5 rounded-xl border border-slate-100">
+                            <div className="flex items-center gap-3 mb-2">
+                                <span className="bg-blue-100 text-blue-700 font-bold px-2 py-1 rounded text-xs">Phase 2</span>
+                                <h3 className="font-bold text-slate-800 text-lg">Machine & Deep Learning</h3>
+                            </div>
+                            <p className="text-sm text-slate-600 mb-3">Systems that learn patterns from data to make predictions or recognize things.</p>
+                            <div className="bg-white p-3 rounded border border-slate-200 text-sm">
+                                <strong>Real Life Examples:</strong>
+                                <ul className="list-disc pl-4 mt-1 space-y-1">
+                                  <li>Netflix/Amazon Recommendations</li>
+                                  <li>FaceID on iPhone</li>
+                                  <li>Email Spam Filters</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div className="bg-indigo-50 p-5 rounded-xl border border-indigo-100 shadow-sm">
+                            <div className="flex items-center gap-3 mb-2">
+                                <span className="bg-indigo-600 text-white font-bold px-2 py-1 rounded text-xs">Phase 3 (Now)</span>
+                                <h3 className="font-bold text-indigo-900 text-lg">Generative AI</h3>
+                            </div>
+                            <p className="text-sm text-indigo-800 mb-3">Systems that create <em>new</em> content rather than just analyzing existing data.</p>
+                            <div className="bg-white p-3 rounded border border-indigo-200 text-sm text-indigo-900">
+                                <strong>Real Life Examples:</strong>
+                                <ul className="list-disc pl-4 mt-1 space-y-1">
+                                  <li>Writing a marketing email (ChatGPT)</li>
+                                  <li>Creating a logo from text (Midjourney)</li>
+                                  <li>Summarizing a 50-page PDF instantly</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h3 className="text-xl font-bold text-slate-800 mt-8 mb-4">Why it Matters for Managers</h3>
+                    <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-sm">
+                        <ul className="space-y-3 text-slate-600">
+                            <li className="flex gap-2">
+                                <span className="text-green-500 font-bold">✓</span>
+                                <span><strong>Predictive AI</strong> helps you <em>forecast</em> sales numbers.</span>
+                            </li>
+                            <li className="flex gap-2">
+                                <span className="text-indigo-500 font-bold">✓</span>
+                                <span><strong>Generative AI</strong> helps you <em>write</em> the strategy to meet those numbers.</span>
+                            </li>
+                        </ul>
+                    </div>
+                  </ContentBlock>
+                );
+              
+              case 'genai':
+                return (
+                  <ContentBlock title="Generative AI & Business Significance">
+                    <p className="mb-4">Generative AI refers to algorithms (like LLMs) that can be used to create new content, including audio, code, images, text, simulations, and videos.</p>
+
+                    <h3 className="text-xl font-bold text-slate-800 mt-6 mb-2">Significance in Business</h3>
+                    <div className="grid md:grid-cols-2 gap-4 mt-4">
+                      <div className="bg-slate-50 p-4 rounded-lg border border-slate-100">
+                        <h4 className="font-bold text-slate-800 mb-2">1. Operational Efficiency</h4>
+                        <p className="text-sm">Automating repetitive cognitive tasks like report summarization, email drafting, and code generation.</p>
+                      </div>
+                      <div className="bg-slate-50 p-4 rounded-lg border border-slate-100">
+                        <h4 className="font-bold text-slate-800 mb-2">2. Enhanced Creativity</h4>
+                        <p className="text-sm">Assisting marketing and product teams with brainstorming, copywriting, and design prototyping.</p>
+                      </div>
+                      <div className="bg-slate-50 p-4 rounded-lg border border-slate-100">
+                        <h4 className="font-bold text-slate-800 mb-2">3. Decision Support</h4>
+                        <p className="text-sm">Synthesizing vast amounts of unstructured data (PDFs, earnings calls) into actionable insights.</p>
+                      </div>
+                      <div className="bg-slate-50 p-4 rounded-lg border border-slate-100">
+                        <h4 className="font-bold text-slate-800 mb-2">4. Customer Experience</h4>
+                        <p className="text-sm">Powering next-gen chatbots that can handle complex queries with empathy and context.</p>
+                      </div>
+                    </div>
+                  </ContentBlock>
+                );
+
+              case 'prompt':
+                return (
+                  <ContentBlock title="Prompt Engineering Basics">
+                    <p className="mb-4">Prompt Engineering is the art and science of crafting inputs (prompts) to get the best possible output from Generative AI models.</p>
+
+                    <h3 className="text-xl font-bold text-slate-800 mt-6 mb-2">The "RISE" Framework for Managers</h3>
+                    <ul className="space-y-3 mt-4 mb-6">
+                      <li className="flex items-start gap-2">
+                        <span className="font-bold text-indigo-600 bg-indigo-50 px-2 rounded">R</span>
+                        <span><strong>Role:</strong> Tell the AI who to be. <em>"Act as a Senior Marketing Manager..."</em></span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <span className="font-bold text-indigo-600 bg-indigo-50 px-2 rounded">I</span>
+                        <span><strong>Input:</strong> Provide the data or context. <em>"Here is the sales data for Q1..."</em></span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <span className="font-bold text-indigo-600 bg-indigo-50 px-2 rounded">S</span>
+                        <span><strong>Steps:</strong> Explicit instructions. <em>"First summarize the trends, then suggest 3 improvements."</em></span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <span className="font-bold text-indigo-600 bg-indigo-50 px-2 rounded">E</span>
+                        <span><strong>Expectation:</strong> Format of output. <em>"Output as a bulleted list in a professional tone."</em></span>
+                      </li>
+                    </ul>
+
+                    <div className="mt-8 bg-slate-900 text-slate-100 p-6 rounded-xl font-mono text-sm">
+                      <div className="text-xs text-slate-400 mb-2 uppercase">Bad Prompt</div>
+                      <p className="mb-4 text-red-300">"Write an email about the meeting."</p>
+                      
+                      <div className="h-px bg-slate-700 my-4"></div>
+
+                      <div className="text-xs text-slate-400 mb-2 uppercase">Optimized Prompt</div>
+                      <p className="text-green-300">"Act as a Project Manager. Draft a follow-up email to the engineering team regarding today's sprint planning meeting. Mention that the deadline for the UI overhaul is extended by 2 days. Keep the tone encouraging but firm on the new deadline."</p>
+                    </div>
+                  </ContentBlock>
+                );
+
+              case 'office':
+                return (
+                  <ContentBlock title="AI Integration in Office Suite">
+                    <p className="mb-4">Modern office suites are integrating GenAI directly into workflows (e.g., Microsoft Copilot, Google Gemini for Workspace).</p>
+
+                    <div className="space-y-6 mt-6">
+                      <div className="flex gap-4">
+                        <div className="bg-green-100 p-3 rounded-lg h-fit text-green-700"><Sheet size={24} /></div>
+                        <div>
+                          <h4 className="font-bold text-slate-800">MS Excel / Spreadsheets</h4>
+                          <ul className="text-sm mt-2 space-y-1">
+                            <li><strong>Formula Generation:</strong> "Write a formula to extract the domain from column A."</li>
+                            <li><strong>Data Analysis:</strong> "Analyze this sales table and highlight 3 key trends."</li>
+                            <li><strong>Visualization:</strong> "Create a pivot chart showing revenue by region."</li>
+                          </ul>
+                        </div>
+                      </div>
+
+                      <div className="flex gap-4">
+                        <div className="bg-blue-100 p-3 rounded-lg h-fit text-blue-700"><FileText size={24} /></div>
+                        <div>
+                          <h4 className="font-bold text-slate-800">MS Word / Docs</h4>
+                          <ul className="text-sm mt-2 space-y-1">
+                            <li><strong>Drafting:</strong> Generating first drafts of reports, memos, and policies.</li>
+                            <li><strong>Editing:</strong> "Rewrite this paragraph to be more concise and professional."</li>
+                            <li><strong>Summarization:</strong> Summarizing long documents into executive briefs.</li>
+                          </ul>
+                        </div>
+                      </div>
+
+                      <div className="flex gap-4">
+                        <div className="bg-orange-100 p-3 rounded-lg h-fit text-orange-700"><Presentation size={24} /></div>
+                        <div>
+                          <h4 className="font-bold text-slate-800">Presentations / PowerPoint</h4>
+                          <ul className="text-sm mt-2 space-y-1">
+                            <li><strong>Deck Creation:</strong> "Create a 5-slide deck about our Q3 marketing strategy based on this Word doc."</li>
+                            <li><strong>Image Generation:</strong> Generating stock-free imagery for slides.</li>
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+                  </ContentBlock>
+                );
+
+              case 'tools':
+                return (
+                  <ContentBlock title="Essential GenAI Tools">
+                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                      <ToolCard 
+                        name="ChatGPT" 
+                        desc="Developed by OpenAI. The most widely used conversational AI. Excellent for creative writing, coding, and general reasoning."
+                        bestFor="Content Generation, Strategy Brainstorming, Coding"
+                      />
+                      <ToolCard 
+                        name="Claude" 
+                        desc="Developed by Anthropic. Focuses on safety and has a massive context window (can read whole books). Nuanced writing style."
+                        bestFor="Analyzing long documents, safe text generation, nuanced writing"
+                      />
+                      <ToolCard 
+                        name="Perplexity" 
+                        desc="A conversational search engine. It browses the internet in real-time and provides citations for every claim."
+                        bestFor="Market Research, Fact-checking, Information Retrieval"
+                      />
+                    </div>
+
+                    <div className="mt-8 bg-yellow-50 p-6 rounded-lg border border-yellow-200">
+                      <h4 className="font-bold text-yellow-800 mb-2 flex items-center gap-2">
+                        <AlertTriangle size={18} />
+                        <span>Warning: Hallucinations</span>
+                      </h4>
+                      <p className="text-sm text-yellow-900">
+                        All GenAI tools can "hallucinate" (confidently state false information). Always verify critical data, especially from ChatGPT and Claude, or use Perplexity for sourced info.
+                      </p>
+                    </div>
+                  </ContentBlock>
+                );
+
+              case 'tasks':
+                return (
+                  <ContentBlock title="Unit I: Prompt Lab">
+                    <div className="mb-10">
+                      <h2 className="text-2xl font-bold text-slate-900 mb-4">Hands-on Learning</h2>
+                      <p className="text-slate-600 max-w-2xl text-lg leading-relaxed">
+                        The best way to learn is by doing. These experiments are designed to show you specific capabilities of AI. Copy the prompt, run it, and compare the result.
+                      </p>
+                    </div>
+
+                    <div className="space-y-6">
+                        {simpleTasks.map((task) => (
+                            <SimpleTaskCard 
+                                key={task.id} 
+                                task={task} 
+                            />
+                        ))}
+                    </div>
+
+                    {/* Simplified Capstone */}
+                    <div className="mt-12 bg-indigo-900 text-white rounded-2xl p-8 shadow-xl">
+                        <div className="flex items-center gap-3 mb-6">
+                            <GraduationCap size={32} className="text-indigo-300" />
+                            <h3 className="text-2xl font-bold">Final Assignment: The "AI Assistant" Portfolio</h3>
+                        </div>
+                        <p className="text-indigo-100 mb-6 max-w-2xl">
+                            Create a simple 1-page document showing how you used AI for 3 specific tasks in your job.
+                        </p>
+                        <div className="grid md:grid-cols-3 gap-4 mb-6">
+                            <div className="bg-white/10 p-4 rounded-xl border border-white/10">
+                                <span className="block text-indigo-300 text-xs font-bold uppercase mb-1">Task 1</span>
+                                <h4 className="font-bold">Write an Email</h4>
+                            </div>
+                            <div className="bg-white/10 p-4 rounded-xl border border-white/10">
+                                <span className="block text-indigo-300 text-xs font-bold uppercase mb-1">Task 2</span>
+                                <h4 className="font-bold">Summarize a Doc</h4>
+                            </div>
+                            <div className="bg-white/10 p-4 rounded-xl border border-white/10">
+                                <span className="block text-indigo-300 text-xs font-bold uppercase mb-1">Task 3</span>
+                                <h4 className="font-bold">Generate Ideas</h4>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-indigo-300 bg-indigo-800/50 inline-flex px-4 py-2 rounded-lg">
+                            <AlertTriangle size={14} />
+                            <span>Submit screenshots of your prompts and the final AI output.</span>
+                        </div>
+                    </div>
+                  </ContentBlock>
+                );
+              
+              case 'cheatcodes':
+                return (
+                  <ContentBlock title="ChatGPT Cheat Codes for Managers">
+                    <div className="flex items-start gap-4 p-4 bg-indigo-50 border border-indigo-100 rounded-xl mb-8">
+                      <div className="bg-indigo-600 p-2 rounded-lg text-white mt-1">
+                        <Command size={24} />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-indigo-900 mb-1">What are Cheat Codes?</h3>
+                        <p className="text-sm text-indigo-800">
+                          Click on any code below to reveal its command structure, manager application, and copy-paste examples. Use these 5-letter codes as mental triggers to structure your prompt instantly.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                      {cheatCodesData.map((codeData) => (
+                        <div 
+                            key={codeData.code}
+                            onClick={() => setSelectedCheatCode(codeData)}
+                            className="group relative bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:shadow-lg hover:border-indigo-300 hover:-translate-y-1 transition-all cursor-pointer flex flex-col items-center text-center h-full"
+                        >
+                            <div className="bg-slate-100 group-hover:bg-indigo-600 text-slate-600 group-hover:text-white font-mono font-black text-xl px-4 py-2 rounded-lg mb-3 transition-colors">
+                                {codeData.code}
+                            </div>
+                            <p className="text-sm font-medium text-slate-800 mb-2 leading-snug">
+                                "{codeData.command.replace(' [field]', '').replace(' [style]', '')}"
+                            </p>
+                            <p className="text-xs text-slate-500 line-clamp-2">
+                                {codeData.desc}
+                            </p>
+                            <div className="mt-auto pt-3 text-xs font-bold text-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity">
+                                Click to view
+                            </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="mt-8 p-6 bg-slate-900 rounded-xl text-center">
+                      <h4 className="text-white font-bold mb-2">Pro Tip: Combine Them!</h4>
+                      <p className="text-slate-400 text-sm mb-4">You can stack codes for powerful results.</p>
+                      <div className="inline-block bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 font-mono text-green-400 text-sm">
+                        "PRFSS + SUM90 + HUMAN"
+                      </div>
+                      <p className="text-xs text-slate-500 mt-3">
+                        (Act as a pro, keep it short, and sound natural)
+                      </p>
+                    </div>
+                  </ContentBlock>
+                );
+
+              case 'temperature':
+                return (
+                  <ContentBlock title="Understanding Temperature in AI">
+                    <p className="text-slate-700 leading-relaxed mb-6">
+                      "Temperature" is a setting in LLMs (ranging from 0 to 1) that controls how "random" or "creative" the AI's output is. It determines how likely the model is to choose a less probable word.
+                    </p>
+
+                    <div className="grid md:grid-cols-2 gap-6 mb-8">
+                        <div className="bg-blue-50 p-5 rounded-xl border border-blue-100">
+                            <h3 className="font-bold text-blue-900 mb-2">Low Temperature (0.0 - 0.3)</h3>
+                            <p className="text-sm text-blue-800 mb-3">
+                                The AI becomes highly deterministic and repetitive. It sticks to the most likely facts.
+                            </p>
+                            <div className="bg-white p-3 rounded border border-blue-200 text-xs">
+                                <strong>Use Case:</strong> Coding, Math, Legal Contracts, Financial Reports.
+                            </div>
+                        </div>
+                        <div className="bg-purple-50 p-5 rounded-xl border border-purple-100">
+                            <h3 className="font-bold text-purple-900 mb-2">High Temperature (0.7 - 1.0)</h3>
+                            <p className="text-sm text-purple-800 mb-3">
+                                The AI takes more risks, choosing creative words and diverse sentence structures.
+                            </p>
+                            <div className="bg-white p-3 rounded border border-purple-200 text-xs">
+                                <strong>Use Case:</strong> Creative Writing, Brainstorming, Poetry, Fiction.
+                            </div>
+                        </div>
+                    </div>
+
+                    <TemperatureDemo />
+
+                    <div className="mt-12">
+                        <div className="flex items-center gap-2 mb-6">
+                            <ArrowRightLeft className="text-slate-600" size={24} />
+                            <h3 className="text-xl font-bold text-slate-800">Direct Comparisons</h3>
+                        </div>
+                        <p className="text-slate-600 mb-6">
+                            See exactly how the output changes when you run the <strong>same prompt</strong> with different settings.
+                        </p>
+                        <div className="space-y-6">
+                            {comparisonData.map(item => (
+                                <ComparisonCard key={item.id} item={item} />
+                            ))}
+                        </div>
+                    </div>
+
+                  </ContentBlock>
+                );
+
+              default: return null;
+            }
+          };
+
+          return (
+            <div className="flex min-h-screen bg-slate-50 font-sans text-slate-900 relative">
+              {/* Modals - Rendered at root level if active */}
+              {selectedCheatCode && (
+                <CheatCodeModal 
+                    codeData={selectedCheatCode} 
+                    onClose={() => setSelectedCheatCode(null)} 
+                />
+              )}
+
+              {/* Sidebar */}
+              <div className={`${sidebarOpen ? 'w-64' : 'w-20'} bg-slate-900 text-slate-300 transition-all duration-300 flex-shrink-0 sticky top-0 h-screen flex flex-col`}>
+                <div className="p-6 flex items-center justify-between">
+                  {sidebarOpen && <h1 className="font-bold text-white text-xl tracking-tight">AI for Managers</h1>}
+                  <button onClick={() => setSidebarOpen(!sidebarOpen)} className="text-slate-400 hover:text-white transition-colors">
+                    <Menu size={20} />
+                  </button>
+                </div>
+
+                <nav className="flex-1 px-3 space-y-2 overflow-y-auto max-h-[calc(100vh-140px)]">
+                  {sections.map(section => (
+                    <button
+                      key={section.id}
+                      onClick={() => setActiveSection(section.id)}
+                      className={`w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-all duration-200 ${
+                        activeSection === section.id 
+                        ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-900/50' 
+                        : 'hover:bg-slate-800 hover:text-white'
+                      }`}
+                    >
+                      <section.icon size={20} className="flex-shrink-0" />
+                      {sidebarOpen && <span className="text-sm font-medium text-left truncate">{section.title}</span>}
+                    </button>
+                  ))}
+                </nav>
+                
+                <div className="p-6 border-t border-slate-800 mt-auto">
+                  {sidebarOpen && <div className="text-xs text-slate-500">Unit I: Introduction & Tools</div>}
+                </div>
+              </div>
+
+              {/* Main Content */}
+              <div className="flex-1 p-8 lg:p-12 overflow-y-auto">
+                <div className="max-w-4xl mx-auto">
+                  <header className="mb-8">
+                    <div className="flex items-center gap-2 text-sm font-medium text-indigo-600 mb-2">
+                      <span className="uppercase tracking-wider">Unit I Module</span>
+                      <ChevronRight size={14} />
+                      <span>{(sections.find(s => s.id === activeSection) || {}).title}</span>
+                    </div>
+                    <h1 className="text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight">
+                      {activeSection === 'intro' && "Welcome to AI for Managers"}
+                      {activeSection !== 'intro' && sections.find(s => s.id === activeSection)?.title.replace(/^\d+\.\s/, '')}
+                    </h1>
+                  </header>
+
+                  {renderContent()}
+
+                  <div className="flex justify-between mt-12 pt-8 border-t border-slate-200">
+                    <button 
+                      onClick={() => {
+                        const currIdx = sections.findIndex(s => s.id === activeSection);
+                        if (currIdx > 0) setActiveSection(sections[currIdx - 1].id);
+                      }}
+                      disabled={activeSection === sections[0].id}
+                      className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium ${activeSection === sections[0].id ? 'text-slate-300 cursor-not-allowed' : 'text-slate-600 hover:bg-white hover:shadow-sm'}`}
+                    >
+                      <ArrowLeft size={16} /> Previous
+                    </button>
+                    <button 
+                      onClick={() => {
+                        const currIdx = sections.findIndex(s => s.id === activeSection);
+                        if (currIdx < sections.length - 1) setActiveSection(sections[currIdx + 1].id);
+                      }}
+                      disabled={activeSection === sections[sections.length - 1].id}
+                      className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium ${activeSection === sections[sections.length - 1].id ? 'text-slate-300 cursor-not-allowed' : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm'}`}
+                    >
+                      Next <ArrowRight size={16} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
